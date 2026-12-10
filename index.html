@@ -64,6 +64,9 @@ input,select{background:var(--in);border:1px solid var(--line2);border-radius:12
 .ban{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;margin-bottom:12px;font-size:14px}.ban.r{background:#2A1312;border:1px solid #6B2B25;color:#FFB3AC}.ban.y{background:#2B2209;border:1px solid #6A5218;color:#F5C95F}
 #tv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer}
 #tv.l0{background:radial-gradient(circle at 50% 42%,#0E4A2A 0%,#04140B 55%,#000 100%)}#tv.l1{background:radial-gradient(circle at 50% 42%,#5A4507 0%,#1A1403 55%,#000 100%)}#tv.l2{background:radial-gradient(circle at 50% 42%,#6E120C 0%,#200605 55%,#000 100%)}
+.nm{color:rgba(255,255,255,.85);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.nm.p0,.nm.p1,.nm.p2,.nm.p4{position:absolute}.nm.p0{top:4vh;right:4vw}.nm.p1{top:4vh;left:50%;transform:translateX(-50%)}.nm.p2{top:4vh;left:4vw}
+.nm.p3{position:static;margin-bottom:1.5vmin}.nm.p4{bottom:4vh;left:50%;transform:translateX(-50%)}
 #tv .n{font-size:36vmin;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}#tv .s{font-size:4vmin;color:rgba(255,255,255,.75)}#tv .t{margin-top:2vmin;font-size:6.5vmin;font-weight:800}
 </style></head><body>
 
@@ -160,11 +163,11 @@ input,select{background:var(--in);border:1px solid var(--line2);border-radius:12
   <div class="s">רשת, סיסמאות וחיבור לשרת — רק ממסך הניהול באתר.</div>
  </div><div class="s" id="admMsg" style="min-height:1.3em"></div></div></div>
 
-<div id="tv" class="hide l0" onclick="tvOff()"><div class="s" id="tvS"></div><div class="n" id="tvN">—</div><div class="s" id="tvO"></div><div class="t" id="tvT"></div></div>
+<div id="tv" class="hide l0" onclick="tvOff()"><div class="nm p0" id="tvS"></div><div class="s">באתר עכשיו</div><div class="n" id="tvN">—</div><div class="s" id="tvO"></div><div class="t" id="tvT"></div></div>
 <div id="toast"></div>
 
 <script>
-var VER='count v1.00';
+var VER='count v1.02';
 var $=function(i){return document.getElementById(i)};
 var KEY='cxc_sites',sites=[],cur=-1,cli=null,S=null,ST=null,AL=null,lastMsg=0,online=null,page='home',range='day',showIO=ld('io',true),cid='',admPw='',reqN=0,pend={},seenAlert=+ld('seen',0);
 var MQTT_URLS=['../mqtt.min.js','mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js','https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js','https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js'];
@@ -283,7 +286,10 @@ function admTest(i,b){b.disabled=true;admMsg({m:'בודק…'});req('cam.test',{
 // ---------- מסך תצוגה
 function tvOn(){$('tv').classList.remove('hide');try{document.documentElement.requestFullscreen();}catch(e){}if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});drawTv();}
 function tvOff(){$('tv').classList.add('hide');try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}}
-function drawTv(){var s=S;if(!s)return;var l=s.dispFull?s.lvl:Math.min(1,s.lvl);$('tv').className='l'+l;$('tvN').textContent=s.occ;$('tvN').style.color=['#4BF59A','#FFD54A','#FF6B5E'][l];$('tvS').textContent=s.site;$('tvO').textContent=s.cap?('מתוך '+s.cap):'';$('tvT').textContent=s.cap?['ברוכים הבאים — יש מקום','כמעט מלא','המקום מלא — נא להמתין'][l]:'';}
+var NF=['Heebo,system-ui,"Segoe UI",Arial,sans-serif','Arial,sans-serif','David,"David Libre","Times New Roman",serif','Tahoma,Arial,sans-serif','"Times New Roman",Times,serif','"Arial Black","Segoe UI Black",Arial,sans-serif','"Courier New",monospace','"Segoe UI",system-ui,Arial,sans-serif'];
+function nmStyle(el,s){var p=+s.np||0;el.className='nm p'+p;el.style.fontFamily=NF[+s.nf||0];el.style.fontSize=((+s.ns||34)/10)+'vmin';el.style.fontWeight=s.nb?'800':'400';
+ var host=el.parentNode,first=host.querySelector('.s');if(p==3){if(el.nextSibling!==first)host.insertBefore(el,first);}}
+function drawTv(){var s=S;if(!s)return;var l=s.dispFull?s.lvl:Math.min(1,s.lvl);$('tv').className='l'+l;$('tvN').textContent=s.occ;$('tvN').style.color=['#4BF59A','#FFD54A','#FF6B5E'][l];$('tvS').textContent=s.site;nmStyle($('tvS'),s);$('tvO').textContent=s.cap?('מתוך '+s.cap):'';$('tvT').textContent=s.cap?['ברוכים הבאים — יש מקום','כמעט מלא','המקום מלא — נא להמתין'][l]:'';}
 // ---------- התחלה
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&cli&&!cli.connected)connect();});
 sites=ld('sites',[]);cur=+ld('cur',0);if(cur>=sites.length)cur=sites.length?0:-1;
