@@ -159,6 +159,8 @@ input,select{background:var(--in);border:1px solid var(--line2);border-radius:12
   <button class="tg" data-a="sim"><span class="grow">מצב סימולציה</span><span class="sw"></span></button>
   <button class="btn p w" onclick="admSave()">שמור הגדרות</button>
   <div class="card stack" style="background:var(--card2)"><b>מצלמות</b><div id="admCams"></div></div>
+  <div class="card stack" style="background:var(--card2)"><b>קושחה</b><div class="s" id="admFw">—</div>
+   <div class="row"><button class="btn grow" onclick="admFwChk()">בדוק עדכון</button><button class="btn p grow hide" id="admFwGo" onclick="admFwGo()">עדכן עכשיו</button></div></div>
   <button class="btn d w" onclick="if(confirm('לאפס את הספירה של היום? היום יישמר בהיסטוריה.'))admCmd('reset')">איפוס היום עכשיו</button>
   <div class="s">רשת, סיסמאות וחיבור לשרת — רק ממסך הניהול באתר.</div>
  </div><div class="s" id="admMsg" style="min-height:1.3em"></div></div></div>
@@ -167,7 +169,7 @@ input,select{background:var(--in);border:1px solid var(--line2);border-radius:12
 <div id="toast"></div>
 
 <script>
-var VER='count v1.02';
+var VER='count v1.04';
 var $=function(i){return document.getElementById(i)};
 var KEY='cxc_sites',sites=[],cur=-1,cli=null,S=null,ST=null,AL=null,lastMsg=0,online=null,page='home',range='day',showIO=ld('io',true),cid='',admPw='',reqN=0,pend={},seenAlert=+ld('seen',0);
 var MQTT_URLS=['../mqtt.min.js','mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js','https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js','https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js'];
@@ -234,7 +236,7 @@ function drawStats(){var j=ST;if(!j)return;var r=range=='day'&&S?{days:1,in:S.in
  for(h=0;h<24;h++)b+='<div class="b"><div class="p"><i style="background:#34D17A;height:'+(r.hin[h]/mx*100)+'%"></i><i style="background:#FF5D52;height:'+(r.hout[h]/mx*100)+'%"></i></div><small>'+(h%4?'':pad(h))+'</small></div>';$('bars').innerHTML=b;
  var x=j.sum;$('xDay').textContent=x.busyDay?(x.busyDay+(x.busyDayH?' '+x.busyDayH:'')):'עוד אין מספיק ימים';$('xHour').textContent=x.busyH||'—';$('xVs').textContent=x.vsOk?((x.vsLast>=0?'+':'')+x.vsLast+'%'):'צריך שבועיים';
  $('dT').innerHTML=j.days.length?j.days.slice(0,14).map(function(d){return '<tr><td>'+WD[d.wd].slice(0,3)+' '+d.day.slice(5).split('-').reverse().join('/')+'</td><td style="color:#34D17A">'+fmt(d.in)+'</td><td>'+d.peak+'</td><td>'+d.pa+'</td><td'+(d.over?' style="color:#F5B83D">'+d.over:'>—')+'</td></tr>';}).join(''):'<tr><td colspan="5" class="s">ימים יופיעו כאן אחרי האיפוס הלילי</td></tr>';}
-var AC={1:['#3A2C0C','#F5B83D','!'],2:['#3D1614','#FF6B61','!'],3:['#12301F','#34D17A','✓'],4:['#3D1614','#FF6B61','×'],5:['#12301F','#34D17A','✓'],6:['#1A1F2A','#B7C0CE','Σ'],7:['#3D1614','#FF6B61','!'],8:['#3D1614','#FF6B61','!']};
+var AC={1:['#3A2C0C','#F5B83D','!'],2:['#3D1614','#FF6B61','!'],3:['#12301F','#34D17A','✓'],4:['#3D1614','#FF6B61','×'],5:['#12301F','#34D17A','✓'],6:['#1A1F2A','#B7C0CE','Σ'],7:['#3D1614','#FF6B61','!'],8:['#3D1614','#FF6B61','!'],9:['#14233A','#5AA9FF','⚡']};
 function drawAlerts(){if(!AL)return;var today=AL.log.filter(function(l){return!S||!S.day||l.day>=S.day;}).slice(0,20);
  $('aLog').innerHTML=today.length?today.map(function(l){var c=AC[l.t]||AC[6];return '<div class="al"><span class="ic" style="background:'+c[0]+';color:'+c[1]+'">'+c[2]+'</span><div class="grow"><b>'+esc(l.title)+'</b><span class="tm">'+esc(l.time)+'</span><div class="t">'+esc(l.text)+'</div></div></div>';}).join(''):'<div class="s" style="padding:10px 0">אין התראות היום</div>';drawBadge();}
 function drawBadge(){var n=AL?AL.log.filter(function(l){return l.ts>seenAlert&&l.t!=3&&l.t!=5&&l.t!=6;}).length:0;$('badge').textContent=n>9?'9+':n;$('badge').classList.toggle('hide',!n||page=='alerts');}
@@ -270,10 +272,10 @@ function copyLink(){var u=invUrl(site());(navigator.clipboard?navigator.clipboar
 // ---------- ניהול מרחוק (עם סיסמת ההגדרות, דרך השרת)
 function req(a,extra,cb){if(!cli||!cli.connected){toast('אין חיבור');return;}var id='r'+(++reqN),o={a:a,pw:admPw,cid:cid,id:id};for(var x in extra)o[x]=extra[x];
  pend[id]={cb:cb,t:setTimeout(function(){delete pend[id];cb({ok:false,m:online===false?'הלוח מנותק':'אין תשובה מהלוח'});},12000)};cli.publish('kinet/'+site().u+'/in/cmd',JSON.stringify(o));}
-function admOpen(){$('admS').classList.remove('hide');$('admLogin').classList.toggle('hide',!!admPw);$('admBody').classList.toggle('hide',!admPw);if(admPw)admLoad();}
+function admOpen(){$('admS').classList.remove('hide');$('admLogin').classList.toggle('hide',!!admPw);$('admBody').classList.toggle('hide',!admPw);if(admPw){admLoad();admFwChk();}}
 var adminOpen=admOpen;
 function admMsg(r){$('admMsg').textContent=r.m||'';$('admMsg').style.color=r.ok===false?'#FFB3AC':'#9FF0C0';}
-function admAuth(){admPw=$('admPw').value;if(!admPw)return;admMsg({m:'בודק…'});req('auth',{},function(r){if(!r.ok){admPw='';admMsg(r);return;}$('admPw').value='';$('admLogin').classList.add('hide');$('admBody').classList.remove('hide');admMsg({m:''});admLoad();});}
+function admAuth(){admPw=$('admPw').value;if(!admPw)return;admMsg({m:'בודק…'});req('auth',{},function(r){if(!r.ok){admPw='';admMsg(r);return;}$('admPw').value='';$('admLogin').classList.add('hide');$('admBody').classList.remove('hide');admMsg({m:''});admLoad();admFwChk();});}
 function admLoad(){req('cfg.get',{},function(r){if(!r.ok){admMsg(r);if(/סיסמ/.test(r.m||'')){admPw='';admOpen();}return;}var c=r.cfg;$('aCap').value=c.cap;$('aWarn').value=c.warn;$('aReset').value=c.reset;$('aRmd').value=c.rmd;
  document.querySelectorAll('.tg[data-a]').forEach(function(t){t.setAttribute('aria-pressed',c[t.dataset.a]?'true':'false');});
  $('admCams').innerHTML=c.cams.map(function(x,i){if(!x.en&&!x.ip)return '';return '<div class="row" style="padding:8px 0;border-bottom:1px solid #1F2530"><span class="grow">'+esc(x.name||('מצלמה '+(i+1)))+'<br><span class="s" dir="ltr">'+esc(x.ip)+'</span></span><button class="btn" onclick="admTest('+i+',this)">בדוק</button></div>';}).join('')||'<div class="s">אין מצלמות מוגדרות</div>';});}
@@ -281,6 +283,8 @@ document.querySelectorAll('.tg[data-a]').forEach(function(t){t.onclick=function(
 function admSave(){var f={cap:$('aCap').value,warn:$('aWarn').value,reset:$('aReset').value,rmd:$('aRmd').value};document.querySelectorAll('.tg[data-a]').forEach(function(t){f[t.dataset.a]=t.getAttribute('aria-pressed')=='true'?'1':'0';});
  admMsg({m:'שומר…'});req('cfg.set',{f:f},admMsg);}
 function admCmd(a,o){req(a,o||{},function(r){admMsg(r);toast(r.m||'');});}
+function admFwChk(){$('admFw').textContent='בודק בשרת…';req('fw.check',{},function(r){$('admFw').textContent=(r.cur?'בלוח: '+r.cur+(r.avail?' · בשרת: '+r.avail:'')+' — ':'')+(r.m||'');$('admFwGo').classList.toggle('hide',!r.newer);});}
+function admFwGo(){if(!confirm('לעדכן את הלוח? הספירה תיעצר לכדקה.'))return;$('admFwGo').classList.add('hide');req('fw.update',{},function(r){$('admFw').textContent=r.m||'';admMsg(r);});}
 function admSetOcc(){var v=$('admOcc').value;if(v===''||isNaN(+v)){toast('הקלד מספר');return;}admCmd('set',{v:+v});$('admOcc').value='';}
 function admTest(i,b){b.disabled=true;admMsg({m:'בודק…'});req('cam.test',{i:i},function(r){b.disabled=false;admMsg(r);});}
 // ---------- מסך תצוגה
