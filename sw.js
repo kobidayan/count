@@ -1,5 +1,5 @@
 // CORE-X COUNT — Service Worker: עובד גם בלי רשת (מעטפת האפליקציה) + התראות Push
-const CACHE = 'cxcount-v1.04';
+const CACHE = 'cxcount-v1.04.1';
 const SHELL = ['./', 'index.html', 'qr.js', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {

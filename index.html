@@ -169,7 +169,7 @@ input,select{background:var(--in);border:1px solid var(--line2);border-radius:12
 <div id="toast"></div>
 
 <script>
-var VER='count v1.04';
+var VER='count v1.04.1';
 var $=function(i){return document.getElementById(i)};
 var KEY='cxc_sites',sites=[],cur=-1,cli=null,S=null,ST=null,AL=null,lastMsg=0,online=null,page='home',range='day',showIO=ld('io',true),cid='',admPw='',reqN=0,pend={},seenAlert=+ld('seen',0);
 var MQTT_URLS=['../mqtt.min.js','mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js','https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js','https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js'];
@@ -257,7 +257,7 @@ function u8(b){b=b.replace(/-/g,'+').replace(/_/g,'/');b+='='.repeat((4-b.length
 function pushOn(){var s=site();if(!pushSupported()){toast(window.IOS?'באייפון: קודם ״הוסף למסך הבית״ ופתח מהאייקון':'הדפדפן הזה לא תומך בהתראות');return;}
  Notification.requestPermission().then(function(p){if(p!='granted')throw new Error('לא ניתן אישור להתראות — אפשר לשנות בהגדרות הטלפון');
   return fetch(pushBase(s)+'key').then(function(r){return r.json();});}).then(function(k){
-  return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(old){var key=u8(k.key);
+  var key=u8(k.key);return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(old){
    if(old&&old.options&&old.options.applicationServerKey){var a=new Uint8Array(old.options.applicationServerKey);if(a.length==key.length&&a.every(function(v,i){return v==key[i];}))return old;return old.unsubscribe().then(function(){return null;});}
    return old;}).then(function(old){return old||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});});});})
  .then(function(){return pushServer('subscribe',s,{});}).then(function(r){if(!r.ok)throw new Error(r.m);s.push=1;saveSites();pushUi();toast('ההתראות פעילות בטלפון הזה');})
